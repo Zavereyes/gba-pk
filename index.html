@@ -97,10 +97,81 @@
       window.EJS_language = "es-ES";
       window.EJS_color = "#000000";
       window.EJS_backgroundColor = "#000000";
-      // Botón táctil en pantalla (gamepad virtual) visible en celulares
-      window.EJS_VirtualGamepad = true;
-      // Las partidas guardadas se quedan en el navegador del teléfono
-      window.EJS_defaultOptions = { "save-state-location": "browser" };
+      // Iniciar el juego de inmediato, sin el botón "Iniciar juego"
+      window.EJS_startOnLoaded = true;
+      window.EJS_defaultOptions = {
+        // Controles en pantalla activados en todos los dispositivos
+        "virtual-gamepad": "enabled",
+        // Las partidas guardadas se quedan en el navegador del dispositivo
+        "save-state-location": "browser"
+      };
+
+      window.EJS_onGameStart = function () {
+        mostrarControles();
+        // Por si algún ajuste guardado los vuelve a ocultar al arrancar
+        setTimeout(mostrarControles, 500);
+        setTimeout(mostrarControles, 1500);
+      };
+
+      // EmulatorJS solo muestra los controles en pantallas táctiles: aquí se fuerzan
+      // también en computadoras (Mac, laptop).
+      function mostrarControles() {
+        var emu = window.EJS_emulator;
+        if (!emu || !emu.virtualGamepad) return;
+        if (typeof emu.toggleVirtualGamepad === "function") {
+          emu.toggleVirtualGamepad(true);
+        } else {
+          emu.virtualGamepad.style.display = "";
+        }
+      }
+
+      // Los navegadores no dejan sonar audio hasta que el usuario toca la página:
+      // al primer toque, clic o tecla se reactiva el sonido.
+      function reanudarAudio() {
+        try {
+          var al = window.EJS_emulator && window.EJS_emulator.Module && window.EJS_emulator.Module.AL;
+          var ctx = al && al.currentCtx && al.currentCtx.audioCtx;
+          if (ctx && ctx.state !== "running") ctx.resume();
+        } catch (e) {}
+      }
+      ["pointerdown", "touchend", "keydown"].forEach(function (t) {
+        document.addEventListener(t, reanudarAudio, true);
+      });
+
+      // Los controles en pantalla de EmulatorJS solo responden a toques. En
+      // computadora se traducen los clics del mouse/trackpad a toques.
+      var toqueActivo = null;
+      function toqueFalso(tipo, destino, e) {
+        var t = { identifier: 1, target: destino, clientX: e.clientX, clientY: e.clientY,
+                  pageX: e.pageX, pageY: e.pageY, screenX: e.screenX, screenY: e.screenY };
+        var lista = tipo === "touchend" ? [] : [t];
+        var ev = new Event(tipo, { bubbles: true, cancelable: true });
+        Object.defineProperty(ev, "touches", { value: lista });
+        Object.defineProperty(ev, "targetTouches", { value: lista });
+        Object.defineProperty(ev, "changedTouches", { value: [t] });
+        destino.dispatchEvent(ev);
+      }
+      document.addEventListener("pointerdown", function (e) {
+        if (e.pointerType === "touch" || e.button !== 0) return;
+        var destino = e.target.closest && e.target.closest(".ejs_virtualGamepad_button, .ejs_dpad_main");
+        if (!destino) return;
+        e.preventDefault();
+        toqueActivo = e.target;
+        toqueFalso("touchstart", toqueActivo, e);
+      }, true);
+      document.addEventListener("pointermove", function (e) {
+        if (toqueActivo && e.pointerType !== "touch") toqueFalso("touchmove", toqueActivo, e);
+      }, true);
+      function soltar(e) {
+        if (!toqueActivo || e.pointerType === "touch") return;
+        toqueFalso("touchend", toqueActivo, e);
+        toqueActivo = null;
+      }
+      document.addEventListener("pointerup", soltar, true);
+      document.addEventListener("pointercancel", soltar, true);
+      window.addEventListener("blur", function () {
+        if (toqueActivo) { toqueFalso("touchend", toqueActivo, {}); toqueActivo = null; }
+      });
 
       var s = document.createElement("script");
       s.src = window.EJS_pathtodata + "loader.js";
