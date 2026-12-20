@@ -51,7 +51,7 @@ vercel.json                Caché para ROMs y noindex
    tienes no cambian. También avisa si algún ROM pesa más de 100 MB.
 
    **Sin Node.js (desde la web de GitHub):** abre `juegos.js`, toca el lápiz ✏️ y agrega la
-   entrada a mano antes del `};` final (pon una coma después de la entrada anterior). Usa y agrega una entrada como esta, con un código
+   entrada a mano antes del `};` final (pon una coma después de la entrada anterior). Usa un código
    inventado de 4 a 6 letras y números que no tenga relación con el nombre del juego:
 
    ```js
