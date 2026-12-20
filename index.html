@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Juego</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      position: fixed;
+      inset: 0;
+      /* Respeta el notch y la barra de inicio del iPhone */
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      box-sizing: border-box;
+    }
+    #contenedor {
+      width: 100%;
+      height: 100%;
+    }
+    #game {
+      width: 100%;
+      height: 100%;
+    }
+    #no-encontrado {
+      display: none;
+      height: 100%;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      box-sizing: border-box;
+    }
+    #no-encontrado h1 {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin: 0 0 8px;
+    }
+    #no-encontrado p {
+      margin: 0;
+      color: #888;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="contenedor"><div id="game"></div></div>
+
+  <div id="no-encontrado">
+    <h1>Juego no encontrado</h1>
+    <p>Vuelve a acercar tu teléfono a la etiqueta.</p>
+  </div>
+
+  <script src="juegos.js"></script>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var codigo = (params.get("j") || "").trim().toLowerCase();
+      var lista = window.JUEGOS || {};
+      var juego = Object.prototype.hasOwnProperty.call(lista, codigo) ? lista[codigo] : null;
+
+      if (!juego) {
+        document.getElementById("contenedor").style.display = "none";
+        document.getElementById("no-encontrado").style.display = "flex";
+        return;
+      }
+
+      document.title = juego.nombre;
+
+      // Configuración de EmulatorJS
+      window.EJS_player = "#game";
+      window.EJS_core = juego.core;
+      window.EJS_gameName = juego.nombre;
+      // Ruta relativa al mismo sitio (los espacios y paréntesis se codifican)
+      window.EJS_gameUrl = encodeURI(juego.rom);
+      window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
+      window.EJS_language = "es-ES";
+      window.EJS_color = "#000000";
+      window.EJS_backgroundColor = "#000000";
+      // Botón táctil en pantalla (gamepad virtual) visible en celulares
+      window.EJS_VirtualGamepad = true;
+      // Las partidas guardadas se quedan en el navegador del teléfono
+      window.EJS_defaultOptions = { "save-state-location": "browser" };
+
+      var s = document.createElement("script");
+      s.src = window.EJS_pathtodata + "loader.js";
+      document.body.appendChild(s);
+    })();
+  </script>
+</body>
+</html>
