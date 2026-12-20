@@ -77,6 +77,12 @@ usa git desde tu computadora.
 
 - El emulador y los controles táctiles vienen de `https://cdn.emulatorjs.org/stable/data/`.
   Los ROMs y `juegos.js` se cargan con rutas relativas desde tu propio dominio de Vercel.
+- El juego inicia solo al abrir la URL, sin botón de “Iniciar juego”.
+- Los controles en pantalla se muestran en todos los dispositivos (iPhone, Android, Mac y
+  laptops). En computadora se pueden usar con clic del mouse/trackpad o con el teclado.
+- Los navegadores no dejan sonar audio hasta que tocas la página. El juego arranca en silencio
+  y el sonido se activa con el primer toque o tecla. En iPhone puede aparecer un botón para
+  reanudar: tócalo una vez.
 - Las partidas guardadas se quedan en el navegador del teléfono.
 - `juegos.js` es público (el navegador lo necesita), así que alguien con conocimientos podría
   ver los códigos abriéndolo. Los códigos evitan que alguien adivine una URL, pero no son
