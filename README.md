@@ -9,6 +9,7 @@ Sitio estático (sin framework, sin build) para Vercel. Una sola página (`index
 | Juego | Código | URL para el NFC |
 |---|---|---|
 | Pokémon Edición Rojo Fuego (GBA) | `8m38x5` | `https://MI-PROYECTO.vercel.app/?j=8m38x5` |
+| Super Mario 64 (N64) | `m5t4xr` | `https://MI-PROYECTO.vercel.app/?j=m5t4xr` |
 
 > Cambia `MI-PROYECTO.vercel.app` por el dominio real que te asigne Vercel.
 
@@ -49,7 +50,8 @@ vercel.json                Caché para ROMs y noindex
    El script solo agrega los ROMs que aún no están en `juegos.js`: los códigos que ya
    tienes no cambian. También avisa si algún ROM pesa más de 100 MB.
 
-   **Sin Node.js:** edita `juegos.js` a mano y agrega una entrada como esta, con un código
+   **Sin Node.js (desde la web de GitHub):** abre `juegos.js`, toca el lápiz ✏️ y agrega la
+   entrada a mano antes del `};` final (pon una coma después de la entrada anterior). Usa un código
    inventado de 4 a 6 letras y números que no tenga relación con el nombre del juego:
 
    ```js
