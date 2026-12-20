@@ -1,0 +1,84 @@
+# Juegos retro por NFC
+
+Sitio estático (sin framework, sin build) para Vercel. Una sola página (`index.html`) carga
+[EmulatorJS](https://emulatorjs.org) desde su CDN y abre un juego distinto según el parámetro
+`j` de la URL. Cada etiqueta NFC guarda la URL de un juego.
+
+## Juegos y URLs para grabar en los NFC
+
+| Juego | Código | URL para el NFC |
+|---|---|---|
+| Pokémon Edición Rojo Fuego (GBA) | `8m38x5` | `https://MI-PROYECTO.vercel.app/?j=8m38x5` |
+
+> Cambia `MI-PROYECTO.vercel.app` por el dominio real que te asigne Vercel.
+
+Si el código no existe o falta el parámetro, la página solo muestra “Juego no encontrado”.
+
+## Estructura
+
+```
+index.html                 Página del emulador
+juegos.js                  Código → { nombre, rom, core }
+roms/                      Archivos ROM
+scripts/generar-juegos.js  Agrega a juegos.js los ROMs nuevos (no se publica)
+vercel.json                Caché para ROMs y noindex
+.vercelignore              Evita publicar este README y los scripts
+```
+
+## Agregar un juego nuevo
+
+1. Copia el ROM a la carpeta `roms/`. Las extensiones válidas son:
+
+   | Extensión | Core |
+   |---|---|
+   | `.nes` | `nes` |
+   | `.smc`, `.sfc` | `snes` |
+   | `.gb`, `.gbc` | `gb` |
+   | `.gba` | `gba` |
+   | `.md`, `.gen`, `.bin` | `segaMD` |
+   | `.n64`, `.z64` | `n64` |
+
+   GitHub no acepta archivos de más de 100 MB.
+
+2. Genera la entrada con un código aleatorio (necesitas Node.js):
+
+   ```bash
+   node scripts/generar-juegos.js
+   ```
+
+   El script solo agrega los ROMs que aún no están en `juegos.js`: los códigos que ya
+   tienes no cambian. También avisa si algún ROM pesa más de 100 MB.
+
+   **Sin Node.js:** edita `juegos.js` a mano y agrega una entrada como esta, con un código
+   inventado de 4 a 6 letras y números que no tenga relación con el nombre del juego:
+
+   ```js
+   "q4tz7w": {
+     nombre: "Mi juego",
+     rom: "roms/Mi juego.nes",
+     core: "nes"
+   },
+   ```
+
+3. Agrega una fila a la tabla de arriba con la URL `https://MI-PROYECTO.vercel.app/?j=CODIGO`.
+
+4. Haz commit y push. Vercel publica el cambio solo.
+
+5. Graba la URL en una etiqueta NFC (por ejemplo con la app **NFC Tools**: *Escribir → Añadir un
+   registro → URL*).
+
+### Importante al subir ROMs desde la web de GitHub
+
+No renombres ni muevas un ROM con el editor web de GitHub (el lápiz ✏️): lo guarda como texto y
+el archivo queda dañado. Súbelo directamente dentro de `roms/` con **Add file → Upload files**, o
+usa git desde tu computadora.
+
+## Notas
+
+- El emulador y los controles táctiles vienen de `https://cdn.emulatorjs.org/stable/data/`.
+  Los ROMs y `juegos.js` se cargan con rutas relativas desde tu propio dominio de Vercel.
+- Las partidas guardadas se quedan en el navegador del teléfono.
+- `juegos.js` es público (el navegador lo necesita), así que alguien con conocimientos podría
+  ver los códigos abriéndolo. Los códigos evitan que alguien adivine una URL, pero no son
+  una protección fuerte.
+- En iPhone, para jugar sin la barra de Safari, usa *Compartir → Agregar a inicio*.

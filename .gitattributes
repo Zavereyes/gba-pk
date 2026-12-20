@@ -1,0 +1,2 @@
+# Los ROMs son binarios: que git nunca los toque (saltos de línea, etc.)
+roms/** binary
