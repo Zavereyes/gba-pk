@@ -61,6 +61,48 @@
       color: #888;
       font-size: 0.95rem;
     }
+    #aviso {
+      display: none;
+      height: 100%;
+      overflow-y: auto;
+      padding: 24px;
+      box-sizing: border-box;
+      text-align: center;
+    }
+    #aviso .caja {
+      max-width: 360px;
+      margin: auto; /* centra sin cortar el texto en pantallas bajas */
+    }
+    #aviso h1 {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin: 0 0 12px;
+    }
+    #aviso p {
+      margin: 0 0 12px;
+      color: #bbb;
+      font-size: 1rem;
+      line-height: 1.45;
+    }
+    #aviso strong { color: #fff; }
+    #aviso button {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 12px;
+      background: #fff;
+      color: #000;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #aviso .cuenta {
+      margin: 12px 0 0;
+      color: #888;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
   </style>
 </head>
 <body>
@@ -69,6 +111,16 @@
   <div id="no-encontrado">
     <h1>Juego no encontrado</h1>
     <p>Vuelve a acercar tu teléfono a la etiqueta.</p>
+  </div>
+
+  <div id="aviso" role="dialog" aria-labelledby="aviso-titulo">
+    <div class="caja">
+      <h1 id="aviso-titulo">¿Estás en modo privado?</h1>
+      <p>Para jugar mejor, abre este enlace en una <strong>pestaña normal</strong>, no en navegación privada o incógnito.</p>
+      <p>En modo privado <strong>tu avance se borra al cerrar</strong>, el juego puede fallar y tendrá que descargarse otra vez en cada visita.</p>
+      <button type="button" id="aviso-saltar">Saltar y jugar</button>
+      <p class="cuenta">El juego inicia en <span id="aviso-segundos">10</span> s</p>
+    </div>
   </div>
 
   <script src="juegos.js"></script>
@@ -173,9 +225,36 @@
         if (toqueActivo) { toqueFalso("touchend", toqueActivo, {}); toqueActivo = null; }
       });
 
-      var s = document.createElement("script");
-      s.src = window.EJS_pathtodata + "loader.js";
-      document.body.appendChild(s);
+      // Aviso sobre el modo privado. El emulador y el ROM se descargan hasta que
+      // termina, para que quien salga de aquí no consuma transferencia de Vercel.
+      var SEGUNDOS_AVISO = 10;
+      var aviso = document.getElementById("aviso");
+      var contenedor = document.getElementById("contenedor");
+      var saltar = document.getElementById("aviso-saltar");
+      var restantes = SEGUNDOS_AVISO;
+      var iniciado = false;
+
+      document.getElementById("aviso-segundos").textContent = restantes;
+      contenedor.style.display = "none";
+      aviso.style.display = "flex";
+
+      var reloj = setInterval(function () {
+        restantes--;
+        document.getElementById("aviso-segundos").textContent = restantes;
+        if (restantes <= 0) iniciarJuego();
+      }, 1000);
+      saltar.addEventListener("click", iniciarJuego);
+
+      function iniciarJuego() {
+        if (iniciado) return;
+        iniciado = true;
+        clearInterval(reloj);
+        aviso.style.display = "none";
+        contenedor.style.display = "";
+        var s = document.createElement("script");
+        s.src = window.EJS_pathtodata + "loader.js";
+        document.body.appendChild(s);
+      }
     })();
   </script>
 </body>
