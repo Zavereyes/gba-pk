@@ -9,6 +9,7 @@
   <meta name="theme-color" content="#000000">
   <meta name="robots" content="noindex, nofollow">
   <title>Juego</title>
+  <link rel="preconnect" href="https://cdn.emulatorjs.org">
   <style>
     html, body {
       margin: 0;
@@ -103,6 +104,61 @@
       font-size: 0.85rem;
       font-variant-numeric: tabular-nums;
     }
+    /* Pantalla de carga: tapa los textos y MB de EmulatorJS. Solo anima
+       transform/opacity, que no gastan casi nada aunque el emulador esté ocupado. */
+    #cargando {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+    #cargando .circulo {
+      width: 56px;
+      height: 56px;
+      box-sizing: border-box;
+      border: 4px solid #2a2a2a;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: girar 0.9s linear infinite;
+      will-change: transform;
+    }
+    @keyframes girar { to { transform: rotate(360deg); } }
+    #error {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 11;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      box-sizing: border-box;
+      background: #000;
+      text-align: center;
+    }
+    #error h1 {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin: 0 0 8px;
+    }
+    #error p {
+      margin: 0 0 20px;
+      color: #bbb;
+    }
+    #error button {
+      min-height: 48px;
+      padding: 0 32px;
+      border: 0;
+      border-radius: 12px;
+      background: #fff;
+      color: #000;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -119,8 +175,16 @@
       <p>Para jugar mejor, abre este enlace en una <strong>pestaña normal</strong>, no en navegación privada o incógnito.</p>
       <p>En modo privado <strong>tu avance se borra al cerrar</strong>, el juego puede fallar y tendrá que descargarse otra vez en cada visita.</p>
       <button type="button" id="aviso-saltar">Saltar y jugar</button>
-      <p class="cuenta">El juego inicia en <span id="aviso-segundos">10</span> s</p>
+      <p class="cuenta">El juego inicia en <span id="aviso-segundos">20</span> s</p>
     </div>
+  </div>
+
+  <div id="cargando" role="status" aria-label="Cargando juego"><div class="circulo"></div></div>
+
+  <div id="error" role="alert">
+    <h1>No se pudo iniciar el juego</h1>
+    <p>Revisa tu conexión e inténtalo de nuevo.</p>
+    <button type="button" id="reintentar">Reintentar</button>
   </div>
 
   <script src="juegos.js"></script>
@@ -143,8 +207,7 @@
       window.EJS_player = "#game";
       window.EJS_core = juego.core;
       window.EJS_gameName = juego.nombre;
-      // Ruta relativa al mismo sitio (los espacios y paréntesis se codifican)
-      window.EJS_gameUrl = encodeURI(juego.rom);
+      // EJS_gameUrl se asigna en iniciarJuego(), cuando el ROM ya está listo.
       window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
       window.EJS_language = "es-ES";
       window.EJS_color = "#000000";
@@ -159,6 +222,8 @@
       };
 
       window.EJS_onGameStart = function () {
+        vigilante.disconnect();
+        document.getElementById("cargando").style.display = "none";
         mostrarControles();
         // Por si algún ajuste guardado los vuelve a ocultar al arrancar
         setTimeout(mostrarControles, 500);
@@ -227,7 +292,7 @@
 
       // Aviso sobre el modo privado. El emulador y el ROM se descargan hasta que
       // termina, para que quien salga de aquí no consuma transferencia de Vercel.
-      var SEGUNDOS_AVISO = 10;
+      var SEGUNDOS_AVISO = 20;
       var aviso = document.getElementById("aviso");
       var contenedor = document.getElementById("contenedor");
       var saltar = document.getElementById("aviso-saltar");
@@ -245,16 +310,67 @@
       }, 1000);
       saltar.addEventListener("click", iniciarJuego);
 
+      // EmulatorJS marca sus errores de carga con esta clase
+      var vigilante = new MutationObserver(function () {
+        if (contenedor.querySelector(".ejs_error_text")) mostrarError();
+      });
+
       function iniciarJuego() {
         if (iniciado) return;
         iniciado = true;
         clearInterval(reloj);
         aviso.style.display = "none";
         contenedor.style.display = "";
-        var s = document.createElement("script");
-        s.src = window.EJS_pathtodata + "loader.js";
-        document.body.appendChild(s);
+        document.getElementById("cargando").style.display = "flex";
+        vigilante.observe(contenedor, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+        // Pide al navegador que no borre los datos guardados si falta espacio
+        try { navigator.storage.persist().catch(function () {}); } catch (e) {}
+
+        obtenerRom(encodeURI(juego.rom)).then(function (rom) {
+          window.EJS_gameUrl = rom;
+          var s = document.createElement("script");
+          s.src = window.EJS_pathtodata + "loader.js";
+          s.onerror = mostrarError;
+          document.body.appendChild(s);
+        }).catch(mostrarError);
       }
+
+      // Descarga el ROM una sola vez y lo guarda en el navegador. En las siguientes
+      // visitas sale de ahí sin pedirle nada a Vercel. (EmulatorJS también tiene su
+      // caché, pero depende de los encabezados del servidor y consulta en cada visita.)
+      async function obtenerRom(url) {
+        var cache = null, res = null;
+        try {
+          cache = await caches.open("roms-v1");
+          res = await cache.match(url);
+        } catch (e) { cache = null; } // sin caché disponible: se juega igual
+        var datos;
+        if (res) {
+          datos = await res.blob();
+        } else {
+          res = await fetch(url);
+          if (!res.ok) throw new Error("ROM: HTTP " + res.status);
+          datos = await res.blob();
+          if (cache) {
+            try {
+              await cache.put(url, new Response(datos));
+              // La copia vieja de ROMs de EmulatorJS ya no hace falta
+              indexedDB.deleteDatabase("EmulatorJS-roms");
+            } catch (e) {} // sin espacio o modo privado
+          }
+        }
+        // Mismo nombre de archivo que antes, para conservar las partidas guardadas
+        return new File([datos], url.split("/").pop());
+      }
+
+      function mostrarError() {
+        vigilante.disconnect();
+        document.getElementById("cargando").style.display = "none";
+        document.getElementById("error").style.display = "flex";
+      }
+      document.getElementById("reintentar").addEventListener("click", function () {
+        location.reload();
+      });
     })();
   </script>
 </body>
