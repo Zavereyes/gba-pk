@@ -79,12 +79,16 @@ usa git desde tu computadora.
 
 - El emulador y los controles táctiles vienen de `https://cdn.emulatorjs.org/stable/data/`.
   Los ROMs y `juegos.js` se cargan con rutas relativas desde tu propio dominio de Vercel.
-- Al abrir la URL aparece un aviso de 10 segundos (se puede saltar) que recomienda no usar
+- Al abrir la URL aparece un aviso de 20 segundos (se puede saltar) que recomienda no usar
   navegación privada. El emulador y el ROM se descargan solo cuando el aviso termina. Para
   cambiar la duración, edita `SEGUNDOS_AVISO` en `index.html`.
 - Después del aviso el juego inicia solo, sin botón de “Iniciar juego”.
-- En una pestaña normal el ROM queda guardado en el navegador y no se vuelve a descargar en
-  cada visita. En modo privado esa copia se borra al cerrar.
+- En una pestaña normal el ROM se descarga una sola vez: `index.html` lo guarda en el navegador
+  y en las siguientes visitas no se lo pide a Vercel. Se descarga de nuevo en modo privado, si
+  se borran los datos del navegador o si el teléfono los limpia (Safari puede hacerlo tras 7
+  días de uso sin entrar al sitio).
+- Si reemplazas un ROM por otra versión, ponle un nombre de archivo distinto y actualiza `rom`
+  en `juegos.js`. Con el mismo nombre, quien ya jugó seguirá viendo la versión anterior.
 - Los controles en pantalla se muestran en todos los dispositivos (iPhone, Android, Mac y
   laptops). En computadora se pueden usar con clic del mouse/trackpad o con el teclado.
 - Los navegadores no dejan sonar audio hasta que tocas la página. El juego arranca en silencio
